@@ -76,7 +76,7 @@ r.put('/:id', wrap(async (req, res) => {
 // Los hábitos diarios se conservan (vuelven a pendiente cada día) y el mundo no cambia, igual que al borrar una.
 const LIMPIABLES = ['done', 'failed'];
 r.delete('/', wrap(async (req, res) => {
-  const estados = String(req.query.status || '').split(',').map(s => s.trim()).filter(Boolean);
+  const estados = String(req.query.status || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
   if (!estados.length || !estados.every(s => LIMPIABLES.includes(s)))
     return res.status(400).json({ error: 'Indica qué tareas borrar: status=done, failed o done,failed' });
   const { deletedCount } = await conCola(String(req.userId), () =>

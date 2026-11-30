@@ -17,10 +17,12 @@ Tú eliges el escenario (un huerto, una ciudad, un sistema solar, una playa…) 
 
 - **Tareas** de tres tipos (Estudio, Trabajo, Hábito) con **fecha límite**, **repetición diaria** para hábitos, filtros (Hoy · Pendientes · Hechas · Todas) y aviso de tareas vencidas. Se pueden completar, marcar como fallidas, editar, eliminar y **deshacer**, y **limpiar de golpe las terminadas** desde la pestaña Hechas.
 - **Mundo que crece o se destruye:** completar una tarea hace aparecer un elemento en el tablero (50 casillas); fallarla destruye uno. **Deshacer es exacto**: se quita justo la casilla que creó esa tarea. Si llenas el tablero, ¡mundo completado! y puedes empezar otro.
+- **Tu paleta:** eliges qué elemento crece para cada tipo de tarea en cada escenario (o lo dejas al azar con 🎲).
+- **Sorpresas:** el juego esconde recompensas que no se anuncian; se descubren jugando (aparece un aviso y quedan en *Estadísticas*). Cómo funcionan está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md#9-paleta-del-mundo-y-bonificaciones-secretas).
 - **10 escenarios** (🌱 Huerto, 🏙️ Ciudad, 🪐 Sistema solar, 🏖️ Playa, 🐠 Océano, 🌲 Bosque, 🐄 Granja, 🚀 Estación espacial, 🏰 Reino medieval, 🎋 Jardín zen), cada uno con su tablero, colores y textos, y su propio progreso.
 - **Pomodoro** fiable (calcula con la hora de fin, así no se desajusta con la pestaña en segundo plano y sobrevive a recargar la página), con sonido y aviso del navegador, tareas asociadas, descanso largo cada 4 sesiones y tiempos configurables.
 - **Estado de ánimo:** eliges cómo te sientes y recibes una frase (del sistema o tuya). Puedes escribir y editar tus frases, pedir otra, ver tu semana y tu racha.
-- **Estadísticas y logros:** nivel y XP (10 por tarea, 5 por sesión), gráfica de los últimos 14 días, rachas y 10 logros desbloqueables.
+- **Estadísticas y logros:** nivel y XP (10 por tarea, 5 por sesión y alguna sorpresa más), gráfica de los últimos 14 días, rachas y 10 logros desbloqueables.
 - **Cuenta:** **iniciar sesión con Google**, recuperar contraseña por correo, cambiarla, **descargar todos mis datos (JSON)** y eliminar mi cuenta. Tema claro/oscuro.
 
 **Para el administrador (rol `admin`)**
@@ -40,7 +42,27 @@ Tú eliges el escenario (un huerto, una ciudad, un sistema solar, una playa…) 
 
 ## Tecnologías
 
-Node.js 18+ · Express 4 · MongoDB con Mongoose · HTML, CSS y JavaScript nativos (sin framework) · Helmet · Jasmine + Supertest · Docker · GitHub Actions.
+Node.js 18+ · Express 4 · MongoDB con Mongoose · HTML, CSS y JavaScript nativos (módulos ES, sin framework) · Helmet · Jasmine + Supertest · Docker · GitHub Actions.
+
+## Arquitectura
+
+Arquitectura **en capas**, con cada capa en su propio módulo (detalle, diagramas y decisiones en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)):
+
+```
+ Navegador                                   Servidor (Node.js)
+┌──────────────────────┐   HTTP/JSON   ┌────────────┐   ┌──────────────┐   ┌───────────────────┐
+│ Presentación  js/ui  │ ───────────►  │ Capa API   │ ► │ Capa lógica  │ ► │ Capa de datos     │ ► MongoDB
+│ Cliente API   js/api │   /api/*      │ src/api    │   │ src/logic    │   │ src/data          │   (o memoria)
+└──────────────────────┘               └────────────┘   └──────────────┘   └───────────────────┘
+```
+
+- **API** (`src/api`): rutas Express finas, sesión (cookie + JWT), cabeceras de seguridad y traducción de errores a códigos HTTP.
+- **Lógica** (`src/logic`): todas las reglas de negocio en servicios. **No usa Express ni Mongoose**: recibe los repositorios por inyección de dependencias.
+- **Datos** (`src/data`): un repositorio por entidad, con dos implementaciones intercambiables (`mongo/` y `memory/`).
+- **Frontend**: la presentación (`public/js/ui`) solo habla con el servidor a través del cliente de la API (`public/js/api`).
+- Un test (`spec/architecture`) vigila que ninguna capa se salte sus fronteras.
+
+Puedes ejecutar toda la aplicación **sin base de datos**: `STORAGE=memory JWT_SECRET=lo-que-quieras node server.js` (los datos se pierden al parar).
 
 ## Ejecutar en local
 
@@ -73,6 +95,7 @@ Al arrancar se crean las frases motivacionales de ejemplo.
 | `GOOGLE_CLIENT_ID` | No | ID de cliente OAuth de Google. Si se define, aparece el botón «Continuar con Google» (ver sección más abajo) |
 | `BASE_URL` | No | URL pública de la app, usada en los enlaces de los correos |
 | `COOKIE_SECURE` | No | `false` solo para probar la imagen Docker en `http://localhost` |
+| `STORAGE` | No | `mongo` (por defecto) o `memory`: modo demo sin base de datos (los datos se pierden al parar y `MONGO_URI` deja de ser obligatoria) |
 
 > Si activas el correo, no hace falta `ADMIN_EMAIL` para recuperar contraseñas, pero sí conviene definirlo para saber quién es el administrador. **Sin correo configurado, define `ADMIN_EMAIL` y registra esa cuenta antes que nadie.**
 
@@ -89,13 +112,13 @@ Al arrancar se crean las frases motivacionales de ejemplo.
 |---|---|
 | Salud | `GET /health` (200 si la base de datos está conectada, 503 si no) |
 | Autenticación | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `GET /auth/confirmar/:email/:key`, `POST /auth/forgot`, `POST /auth/reset`, `GET /auth/config`, `POST /auth/google` |
-| Usuario | `GET /user`, `PUT /user`, `PUT /user/scenario`, `POST /user/session`, `GET /user/stats`, `PUT /user/password`, `GET /user/export`, `DELETE /user` |
+| Usuario | `GET /user`, `PUT /user`, `PUT /user/scenario`, `PUT /user/grow` (qué elemento crece por tipo de tarea), `POST /user/session`, `GET /user/stats`, `PUT /user/password`, `GET /user/export`, `DELETE /user` |
 | Escenarios | `GET /scenarios` |
 | Tareas | `GET /tasks`, `POST /tasks`, `PUT /tasks/:id` (editar o cambiar `status`), `DELETE /tasks/:id`, `DELETE /tasks?status=done,failed` (limpiar terminadas; conserva los hábitos diarios) |
 | Mundo | `GET /city`, `POST /city/reset` |
 | Ánimo | `POST /moods`, `POST /moods/otra`, `GET /moods/today`, `GET /moods/stats`, `GET /moods` |
 | Frases | `GET /phrases`, `POST /phrases`, `PUT /phrases/:id`, `DELETE /phrases/:id` |
-| Admin (solo `admin`) | `GET /admin/usuarios?q=`, `GET /admin/stats`, `PUT /admin/usuarios/:id/rol`, `PUT /admin/usuarios/:id/activo`, `PUT /admin/usuarios/:id/confirmar`, `PUT /admin/usuarios/:id/password`, `DELETE /admin/usuarios/:id`, `GET /admin/auditoria`, `GET/POST /admin/frases`, `DELETE /admin/frases/:id` |
+| Admin (solo `admin`) | `GET /admin/usuarios?q=`, `GET /admin/usuarios/:id/activo` (¿está activo?), `GET /admin/stats`, `PUT /admin/usuarios/:id/rol`, `PUT /admin/usuarios/:id/activo`, `PUT /admin/usuarios/:id/confirmar`, `PUT /admin/usuarios/:id/password`, `DELETE /admin/usuarios/:id`, `GET /admin/auditoria`, `GET/POST /admin/frases`, `DELETE /admin/frases/:id` |
 
 El cliente envía su zona horaria en la cabecera `X-Timezone`; el servidor la usa para decidir qué es "hoy" (tareas, ánimo, rachas, sesiones).
 
@@ -110,30 +133,7 @@ Colección de **Postman** en `postman/Brote.postman_collection.json` (la variabl
 - **Seguridad:** contraseñas con bcrypt (máximo 72 caracteres, el límite real del algoritmo), JWT en cookie `httpOnly` + `sameSite`, sesiones invalidadas al cambiar la contraseña o suspender la cuenta, límite de intentos en acceso y límite general en la API, cabeceras y CSP con Helmet, validación de entradas, tokens de recuperación guardados con hash y con caducidad de 1 hora, respuestas que no revelan qué correos existen y datos aislados por usuario.
 - **Privacidad (RGPD):** una única cookie técnica de sesión, descarga de todos los datos y eliminación de la cuenta.
 
-## Estructura del proyecto
-
-```text
-Brote/
-├── server.js            # Arranque, seguridad, rutas, errores y cierre ordenado
-├── seed.js              # Frases motivacionales por defecto
-├── lib/
-│   ├── scenarios.js     # Catálogo de escenarios (solo configuración)
-│   ├── world.js         # Lógica del mundo: crecer, destruir, deshacer, reiniciar
-│   ├── lock.js          # Cola por usuario
-│   ├── dates.js         # Fechas y rachas según zona horaria
-│   ├── stats.js         # Estadísticas, XP, nivel y logros
-│   ├── accounts.js      # Borrado de usuarios con sus datos y auditoría
-│   └── email.js         # Correos de confirmación y recuperación
-├── models/index.js      # User, Task, WorldState, Phrase, MoodLog, Activity, Audit
-├── routes/              # auth, user, tasks, city, scenarios, moods, phrases, admin
-├── middleware/          # auth (sesión y rol admin) y tz (zona horaria)
-├── public/              # Cliente: index.html, css/, js/, img/
-├── spec/                # Tests (Jasmine + Supertest)
-├── postman/             # Colección de Postman
-├── Dockerfile · docker-compose.yml · .github/workflows/ci.yml
-```
-
-**Añadir un escenario:** edita `lib/scenarios.js` y añade un bloque (aparece solo en la pantalla de selección):
+Ejemplo de definición de escenario:
 
 ```js
 desierto: {
@@ -142,6 +142,28 @@ desierto: {
   built: 'elementos del desierto', lost: 'zonas arrasadas',
   tip: 'Completa tareas para dar vida al desierto.'
 }
+```
+
+## Estructura del proyecto
+
+```text
+Brote/
+├── server.js                 # Arranque: compone las capas, abre el puerto y conecta la base de datos
+├── src/
+│   ├── composition.js        # Raíz de composición: datos → lógica → API
+│   ├── config.js · logger.js
+│   ├── domain/               # Núcleo compartido: constants, scenarios, dates, entities, errors
+│   ├── data/                 # CAPA DE ACCESO A DATOS (mongo/ y memory/, misma interfaz)
+│   ├── logic/                # CAPA LÓGICA: auth, user, task, world, mood, phrase, stats y admin services
+│   ├── api/                  # CAPA API: createApp, routes/ y middleware/ (sesión, errores, límites…)
+│   └── integrations/         # Correo (nodemailer) y verificación de Google
+├── public/                   # Cliente servido por el propio backend
+│   ├── index.html · css/ · img/ · manifest.webmanifest
+│   └── js/  main.js · api/ (cliente de la API) · ui/ (presentación, una vista por archivo)
+├── spec/                     # logic/ · architecture/ · data/ (contrato) · API + MongoDB
+├── docs/ARQUITECTURA.md      # Arquitectura explicada con diagramas
+├── postman/                  # Colección de Postman
+└── Dockerfile · docker-compose.yml · .github/workflows/ci.yml
 ```
 
 ## Inicio de sesión con Google
@@ -168,7 +190,7 @@ Cómo funciona: el navegador recibe de Google un *ID token*; el servidor (`POST 
 3. Copia la URL que te da (`https://brote-xxxx.run.app`) y actualiza `BASE_URL`:
 
    ```bash
-   gcloud run services update brote --region europe-west1 --update-env-vars BASE_URL=https://brote-xxxx.run.app
+   gcloud run services update brote --region europe-west1 --update-env-vars BASE_URL=[https://brote-xxxx.run.app](https://brote-xxxx.run.app)
    ```
 
 4. **Regístrate con `ADMIN_EMAIL`** y ya tendrás el panel de administración.
@@ -184,4 +206,4 @@ Más seguro: guarda `MONGO_URI` y `JWT_SECRET` en *Secret Manager* y usa `--set-
 npm test
 ```
 
-64 tests de autenticación, acceso con Google, recuperación de contraseña, panel de administración, tareas y mundo (deshacer exacto, concurrencia, tablero lleno, hábitos diarios, limpieza de terminadas, XP), ánimo y zonas horarias. Usan MongoDB en memoria (se descarga la primera vez) o la base **vacía** indicada en `MONGO_TEST_URI`. Se ejecutan automáticamente en GitHub Actions en cada *push*.
+200 tests de autenticación, acceso con Google, recuperación de contraseña, panel de administración, tareas y mundo (deshacer exacto, concurrencia, tablero lleno, hábitos diarios, limpieza de terminadas, XP), ánimo y zonas horarias. Usan MongoDB en memoria (se descarga la primera vez) o la base **vacía** indicada en `MONGO_TEST_URI`. Se ejecutan automáticamente en GitHub Actions en cada *push*.

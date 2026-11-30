@@ -8,7 +8,7 @@ describe('Inicio de sesión con Google', () => {
   const entrar = (ag, cred = 'token-valido') => ag.post('/api/auth/google').send({ credential: cred });
   const simular = datos => spyOn(google, 'verificar').and.callFake(async c => { if (c === 'token-malo') throw new Error('firma incorrecta'); return datos; });
 
-  beforeAll(async () => { await conectar(); app = require('../server'); User = require('../models').User; google = require('../lib/google'); }, 120000);
+  beforeAll(async () => { await conectar(); app = require('../server'); User = require('../src/data/mongo/schemas').User; google = require('../src/integrations/google'); }, 120000);
   afterAll(async () => { delete process.env.GOOGLE_CLIENT_ID; await cerrar(); });
   beforeEach(() => { process.env.GOOGLE_CLIENT_ID = 'cliente-de-prueba.apps.googleusercontent.com'; });
 

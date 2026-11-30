@@ -1,7 +1,7 @@
 // Estado de ánimo, frases propias y zonas horarias
 const request = require('supertest');
 const { conectar, cerrar, alta } = require('./support/testdb');
-const { dayIn, addDays, streak, isDay, validTz } = require('../lib/dates');
+const { dayIn, addDays, streak, isDay, validTz } = require('../src/domain/dates');
 
 describe('Fechas y zonas horarias', () => {
   it('el "día" depende de la zona horaria', () => {
@@ -22,7 +22,7 @@ describe('Fechas y zonas horarias', () => {
 
 describe('Ánimo y frases', () => {
   let app, ag, otro, models;
-  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../models'); await require('../seed')();
+  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../src/data/mongo/schemas'); await require('../server').seed();
     ag = await alta(app, 'animo@test.es'); otro = await alta(app, 'otro@test.es', 'Otro'); }, 120000);
   afterAll(cerrar);
 

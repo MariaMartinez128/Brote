@@ -211,7 +211,7 @@ $('#tClean').onclick = async () => {
     toast(`🧹 ${r.deleted} tarea${r.deleted === 1 ? '' : 's'} eliminada${r.deleted === 1 ? '' : 's'}`, true);
   });
 };
-$('#tType').onchange =() => { if ($('#tType').value === 'Hábito') $('#tRepeat').checked = true; };
+$('#tType').onchange = () => { if ($('#tType').value === 'Hábito') $('#tRepeat').checked = true; };
 $('#taskList').onclick = async e => {
   const btn = e.target.closest('[data-a]'); if (!btn) return;
   const row = btn.closest('.task'), task = S.tasks.find(t => t._id === row.dataset.id); if (!task) return;

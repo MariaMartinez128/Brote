@@ -3,7 +3,7 @@ const { conectar, cerrar, alta } = require('./support/testdb');
 
 describe('Tareas y mundo', () => {
   let app, ag, models;
-  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../models'); ag = await alta(app, 'juego@test.es', 'Juego'); }, 120000);
+  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../src/data/mongo/schemas'); ag = await alta(app, 'juego@test.es', 'Juego'); }, 120000);
   afterAll(cerrar);
   const crear = async (title = 'T', extra = {}) => (await ag.post('/api/tasks').send({ title, ...extra })).body;
   const estado = (t, status) => ag.put('/api/tasks/' + t._id).send({ status });
@@ -150,6 +150,13 @@ describe('Tareas y mundo', () => {
     expect((await mundo()).cells).toEqual(w0.cells);                // lo ganado se queda
     expect((await otro.get('/api/tasks')).body.map(t => t._id)).toContain(ajena._id);
     expect((await ag.delete('/api/tasks?status=done')).body.deleted).toBe(0);
+  });
+
+  it('limpiar terminadas no distingue mayúsculas en el estado', async () => {
+    const t = await crear('Mayúsculas'); await estado(t, 'done');
+    const r = await ag.delete('/api/tasks?status=DONE, Failed');
+    expect(r.status).toBe(200); expect(r.body.deleted).toBe(1);
+    expect((await ag.get('/api/tasks')).body.map(x => x._id)).not.toContain(t._id);
   });
 
   it('ya no se puede subir un tablero inventado', async () => {

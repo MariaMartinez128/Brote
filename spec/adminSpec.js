@@ -4,7 +4,7 @@ const { conectar, cerrar, alta } = require('./support/testdb');
 describe('Administrador', () => {
   let app, admin, models, bea, beaId;
   beforeAll(async () => {
-    await conectar(); app = require('../server'); models = require('../models'); await require('../seed')();
+    await conectar(); app = require('../server'); models = require('../src/data/mongo/schemas'); await require('../server').seed();
     admin = await alta(app, 'admin@test.es', 'Admin');           // primer usuario = administrador
     bea = await alta(app, 'bea@test.es', 'Bea');
     beaId = (await models.User.findOne({ email: 'bea@test.es' }))._id.toString();

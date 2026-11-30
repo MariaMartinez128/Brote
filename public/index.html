@@ -78,7 +78,7 @@
       </form>
       <div class="addopts"><label class="inline"><input type="checkbox" id="tRepeat"> Repetir cada día (hábito)</label></div>
       <div class="tabs" id="taskTabs" role="tablist" aria-label="Filtro de tareas"></div>
-      <div class="addopts hidden" id="taskTools"><button class="alt" id="tClean">🧹 Limpiar terminadas</button><span class="muted">Los hábitos diarios se conservan</span></div>
+      <div class="addopts hidden" id="taskTools"><button type="button" class="alt" id="tClean">🧹 Limpiar terminadas</button><span class="muted">Los hábitos diarios se conservan</span></div>
       <div id="taskList"></div>
     </section>
 
@@ -122,6 +122,11 @@
       </div>
       <div id="city" role="img" aria-label="Tablero"></div>
       <p class="muted" id="cityMsg" style="margin-top:.8rem"></p>
+      <div class="card palette" style="margin-top:1rem">
+        <h3>🎨 Tu paleta</h3>
+        <p class="muted">Elige qué crece al completar cada tipo de tarea en este escenario, o deja que sea una sorpresa (🎲).</p>
+        <div id="paletteRows"></div>
+      </div>
       <button class="alt" id="resetWorld" style="margin-top:.6rem">Reiniciar este tablero</button>
     </section>
 
@@ -179,6 +184,7 @@
         <div class="card"><h3>Rachas</h3><p id="stStreaks" class="quote"></p></div>
       </div>
       <div class="card" style="margin-top:1.2rem"><h3>Logros (<span id="stLogN"></span>)</h3><div class="logros" id="stLogros"></div></div>
+      <div class="card hidden" id="stBonusCard" style="margin-top:1.2rem"><h3>🎁 Bonificaciones secretas</h3><div class="logros" id="stBonus"></div><p class="muted" id="stBonusHint" style="margin-top:.7rem"></p></div>
     </section>
 
     <!-- CONFIG -->
@@ -235,6 +241,6 @@
 
 <dialog id="dlg" aria-labelledby="dlgTitle"><form method="dialog" id="dlgForm"><h3 id="dlgTitle"></h3><div id="dlgBody"></div><div class="btns"><button type="button" class="alt" id="dlgCancel">Cancelar</button><button type="submit" id="dlgOk">Aceptar</button></div></form></dialog>
 <div id="toasts" role="status" aria-live="polite"></div>
-<script src="/js/app.js"></script>
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>
