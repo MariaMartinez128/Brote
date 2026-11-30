@@ -8,11 +8,13 @@ import { renderPomoTasks } from './pomodoro.js';
 import { renderCity } from './city.js';
 import { renderLevel } from './dash.js';
 
+const limpiable = t => t.status !== 'pending' && t.repeat !== 'daily';   // lo que borra "Limpiar terminadas"
 const FILTERS = { today: ['Hoy', isToday], pending: ['Pendientes', t => t.status === 'pending'], done: ['Hechas', t => t.status !== 'pending'], all: ['Todas', () => true] };
 export async function loadTasks(quiet) { try { S.tasks = await api.tasks.list(); } catch (e) { if (!quiet) fail(e); } renderTasks(); renderPomoTasks(); }
 export function renderTasks() {
   $('#taskTabs').innerHTML = Object.entries(FILTERS).map(([k, [n, f]]) =>
     `<button data-f="${k}" role="tab" aria-selected="${S.filter === k}" class="${S.filter === k ? 'on' : ''}">${n} (${S.tasks.filter(f).length})</button>`).join('');
+  $('#taskTools').classList.toggle('hidden', S.filter !== 'done' || !S.tasks.some(limpiable));
   const list = S.tasks.filter(FILTERS[S.filter][1]).sort((a, b) => (a.status === 'pending' ? 0 : 1) - (b.status === 'pending' ? 0 : 1) || (a.dueDate || '9') .localeCompare(b.dueDate || '9'));
   const box = $('#taskList');
   if (!list.length) {
@@ -38,6 +40,15 @@ $('#taskForm').onsubmit = async e => {
   await busy($('#tAdd'), async () => {
     const t = await api.tasks.create({ title, type: $('#tType').value, dueDate: $('#tDue').value || today(), repeat: $('#tRepeat').checked ? 'daily' : 'none' });
     S.tasks.push(t); $('#tTitle').value = ''; $('#tDue').value = ''; $('#tRepeat').checked = false; hooks.renderAll(); $('#tTitle').focus();
+  });
+};
+$('#tClean').onclick = async () => {
+  const n = S.tasks.filter(limpiable).length; if (!n) return;
+  if (!await confirmar('Limpiar terminadas', `Se borrarán ${n} tarea${n === 1 ? '' : 's'} completada${n === 1 ? '' : 's'} o fallida${n === 1 ? '' : 's'}. Los hábitos diarios se conservan y lo que ya ganaste en tu mundo se queda.`, 'Limpiar')) return;
+  await busy($('#tClean'), async () => {
+    const r = await api.tasks.clearFinished();
+    S.tasks = S.tasks.filter(t => !limpiable(t)); hooks.renderAll();
+    toast(`🧹 ${r.deleted} tarea${r.deleted === 1 ? '' : 's'} eliminada${r.deleted === 1 ? '' : 's'}`, true);
   });
 };
 $('#tType').onchange = () => { if ($('#tType').value === 'Hábito') $('#tRepeat').checked = true; };

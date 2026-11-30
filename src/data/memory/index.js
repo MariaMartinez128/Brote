@@ -97,6 +97,9 @@ function crear() {
         && x.lostFx.scenario === fx.scenario && x.lostFx.index === fx.index && x.lostFx.emoji === fx.emoji);
       if (!t) return false; T.patch(t, { lostFx: { ...t.lostFx, emoji: '' } }); return true;
     },
+    async deleteFinished(userId, statuses) {
+      return T.remove(t => same(t.user, userId) && statuses.includes(t.status) && t.repeat !== 'daily');
+    },
     async deleteByUser(userId) { T.remove(t => same(t.user, userId)); },
     async countPending(userId) { return T.find(t => same(t.user, userId) && t.status === 'pending').length; },
     async countOverdue(userId, today) { return T.find(t => same(t.user, userId) && t.status === 'pending' && t.dueDate !== '' && t.dueDate < today).length; },

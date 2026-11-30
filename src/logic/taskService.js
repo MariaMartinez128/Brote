@@ -4,6 +4,8 @@ const { buildTask } = require('../domain/entities');
 const { BAD_REQUEST, NOT_FOUND, CONFLICT } = require('../domain/errors');
 const conCola = require('./lock');
 
+const LIMPIABLES = ['done', 'failed'];   // estados que se pueden limpiar en bloque
+
 // Valida los campos editables de una tarea; lanza BAD_REQUEST o devuelve los valores limpios
 function validar(body, { parcial }) {
   const v = {};
@@ -65,6 +67,15 @@ function crearTaskService({ repos, world, bonus }) {
         const bonuses = completada ? await bonus.forCompletedTask(userId, saved, today) : [];
         return { task: saved, city, effect, bonuses };
       });
+    },
+
+    // Limpieza en bloque: status "done", "failed" o "done,failed" (sin distinguir mayúsculas).
+    // Los hábitos diarios se conservan y el mundo no cambia, igual que al borrar una.
+    async clearFinished(userId, status) {
+      const estados = String(status || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+      if (!estados.length || !estados.every(s => LIMPIABLES.includes(s)))
+        throw BAD_REQUEST('Indica qué tareas borrar: status=done, failed o done,failed');
+      return { deleted: await conCola(String(userId), () => repos.tasks.deleteFinished(userId, estados)) };
     },
 
     // Eliminar una tarea no toca el mundo: lo que ya ganaste (o perdiste) se queda

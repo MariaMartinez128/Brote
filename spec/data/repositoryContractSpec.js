@@ -71,6 +71,17 @@ for (const tipo of ['memory', 'mongo']) {
       expect(await r.tasks.countByUser(u._id)).toBe(1);
     });
 
+    it('tareas: limpiar terminadas borra solo las propias con esos estados y conserva los hábitos diarios', async () => {
+      const u = await r.users.create(nuevoUsuario('a@test.es')), v = await r.users.create(nuevoUsuario('b@test.es'));
+      const t = (user, title, status, repeat = 'none') => r.tasks.create({ user: user._id, title, type: 'Estudio', status, dueDate: '', repeat });
+      await t(u, 'Hecha', 'done'); await t(u, 'Fallida', 'failed'); await t(u, 'Pendiente', 'pending');
+      await t(u, 'Hábito', 'done', 'daily'); await t(v, 'Ajena', 'done');
+      expect(await r.tasks.deleteFinished(u._id, ['done'])).toBe(1);
+      expect(await r.tasks.deleteFinished(u._id, ['done', 'failed'])).toBe(1);
+      expect((await r.tasks.listByUser(u._id)).map(x => x.title)).toEqual(['Pendiente', 'Hábito']);
+      expect(await r.tasks.countByUser(v._id)).toBe(1);
+    });
+
     it('tareas: la reserva de estado es atómica (solo gana una)', async () => {
       const u = await r.users.create(nuevoUsuario('a@test.es'));
       const t = await r.tasks.create({ user: u._id, title: 'T', type: 'Estudio', status: 'pending', dueDate: '', repeat: 'none' });
