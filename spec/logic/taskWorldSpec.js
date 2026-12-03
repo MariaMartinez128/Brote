@@ -55,7 +55,19 @@ describe('Lógica: tareas', () => {
     expect((await m.services.tasks.list(u._id, HOY))[0].status).toBe('done');
     const manana = (await m.services.tasks.list(u._id, '2026-11-26'))[0];
     expect(manana.status).toBe('pending'); expect(manana.grown).toBeUndefined();
+    expect(manana.dueDate).toBe('2026-11-26');                                  // no sale como «Vencida» (#9)
     expect(lleno((await m.services.world.getWorld(u._id)).cells)).toBe(1);
+  });
+
+  it('un hábito diario cumplido no cuenta como vencido al día siguiente; una tarea normal sí (#9)', async () => {
+    const h = await crear({ type: 'Hábito', repeat: 'daily' });
+    await crear({ title: 'Entregar práctica' });                                 // no se repite: sigue pendiente con fecha de hoy
+    await cambiar(h, 'done');
+    await m.services.tasks.list(u._id, '2026-11-27');                            // dos días después
+    expect((await m.services.stats.userStats(u._id, 'Europe/Madrid', '2026-11-27')).totales.vencidas).toBe(1);
+    const sinFecha = await crear({ type: 'Hábito', repeat: 'daily', dueDate: '' });
+    await cambiar(sinFecha, 'done');
+    expect((await m.services.tasks.list(u._id, '2026-11-28')).find(t => t._id === sinFecha._id).dueDate).toBe('');   // sin fecha sigue sin fecha
   });
 });
 

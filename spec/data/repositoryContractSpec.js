@@ -89,7 +89,11 @@ for (const tipo of ['memory', 'mongo']) {
       expect(await r.tasks.countOverdue(u._id, '2026-11-25')).toBe(1);      // la de fecha vacía no cuenta
       await r.tasks.resetDailyHabits(u._id, '2026-11-25');
       const rec = await r.tasks.findOwned(u._id, h._id);
-      expect(rec.status).toBe('pending'); expect(rec.grown).toBeUndefined();
+      expect(rec.status).toBe('pending'); expect(rec.grown).toBeUndefined(); expect(rec.dueDate).toBe('');   // sin fecha, sigue sin fecha
+      const conFecha = await r.tasks.create({ ...base, title: 'D', status: 'done', repeat: 'daily', statusDay: '2026-11-25', dueDate: '2026-11-25' });
+      await r.tasks.resetDailyHabits(u._id, '2026-11-27');
+      expect((await r.tasks.findOwned(u._id, conFecha._id)).dueDate).toBe('2026-11-27');   // la fecha pasa a hoy (#9)
+      expect(await r.tasks.countOverdue(u._id, '2026-11-27')).toBe(1);                       // solo la «V» de verdad
       const f = await r.tasks.create({ ...base, title: 'F', status: 'failed', lostFx: { scenario: 'huerto', index: 2, emoji: '🌳' } });
       const fx = { scenario: 'huerto', index: 2, emoji: '🌳' };
       expect(await r.tasks.clearLostEffect(u._id, f._id, fx)).toBeFalse();   // se excluye la propia tarea

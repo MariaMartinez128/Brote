@@ -90,7 +90,10 @@ function crear() {
     },
     async resetDailyHabits(userId, today) {
       T.find(t => same(t.user, userId) && t.repeat === 'daily' && t.status !== 'pending' && t.statusDay < today)
-        .forEach(t => T.patch(t, { status: 'pending', doneAt: null, grown: undefined, lostFx: undefined }));
+        .forEach(t => T.patch(t, {
+          status: 'pending', doneAt: null, grown: undefined, lostFx: undefined,
+          dueDate: t.dueDate && t.dueDate < today ? today : t.dueDate      // como en Mongo: la fecha pasa a hoy
+        }));
     },
     async clearLostEffect(userId, exceptId, fx) {
       const t = T.rows.find(x => same(x.user, userId) && !same(x._id, exceptId) && x.lostFx

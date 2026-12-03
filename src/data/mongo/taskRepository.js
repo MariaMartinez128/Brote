@@ -14,10 +14,14 @@ module.exports = {
     return validId(id) ? Boolean(await Task.findOneAndUpdate({ _id: id, user: userId, status: from }, { $set: { status: to } })) : false;
   },
   async deleteOwned(userId, id) { return validId(id) ? Task.findOneAndDelete({ _id: id, user: userId }).lean() : null; },
-  // Los hábitos "diarios" vuelven a pendiente cada día
-  resetDailyHabits: (userId, today) => Task.updateMany(
-    { user: userId, repeat: 'daily', status: { $ne: 'pending' }, statusDay: { $lt: today } },
-    { $set: { status: 'pending', doneAt: null }, $unset: { grown: 1, lostFx: 1 } }),
+  // Los hábitos "diarios" vuelven a pendiente cada día, con la fecha límite de hoy si tenían una anterior
+  // (si no, desde el segundo día saldrían como «Vencida» y contarían como vencidos aunque se cumplan).
+  // Primero la fecha: después del segundo update ya no estarían en el filtro (status pasa a 'pending').
+  async resetDailyHabits(userId, today) {
+    const filtro = { user: userId, repeat: 'daily', status: { $ne: 'pending' }, statusDay: { $lt: today } };
+    await Task.updateMany({ ...filtro, dueDate: { $ne: '', $lt: today } }, { $set: { dueDate: today } });
+    return Task.updateMany(filtro, { $set: { status: 'pending', doneAt: null }, $unset: { grown: 1, lostFx: 1 } });
+  },
   // Anula el efecto de "fallida" que apuntaba a una casilla concreta (salvo el de la tarea `exceptId`)
   async clearLostEffect(userId, exceptId, fx) {
     const r = await Task.updateOne(
