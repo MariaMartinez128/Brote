@@ -7,9 +7,10 @@ import { toast, fail, ask, confirmar, busy, announceBonus } from './feedback.js'
 import { renderPomoTasks } from './pomodoro.js';
 import { renderCity } from './city.js';
 import { renderLevel } from './dash.js';
+import { maybeNotifyDueTasks } from './notify.js';
 
 const FILTERS = { today: ['Hoy', isToday], pending: ['Pendientes', t => t.status === 'pending'], done: ['Hechas', t => t.status !== 'pending'], all: ['Todas', () => true] };
-export async function loadTasks(quiet) { try { S.tasks = await api.tasks.list(); } catch (e) { if (!quiet) fail(e); } renderTasks(); renderPomoTasks(); }
+export async function loadTasks(quiet) { try { S.tasks = await api.tasks.list(); } catch (e) { if (!quiet) fail(e); } renderTasks(); renderPomoTasks(); maybeNotifyDueTasks(); }
 export function renderTasks() {
   $('#taskTabs').innerHTML = Object.entries(FILTERS).map(([k, [n, f]]) =>
     `<button data-f="${k}" role="tab" aria-selected="${S.filter === k}" class="${S.filter === k ? 'on' : ''}">${n} (${S.tasks.filter(f).length})</button>`).join('');

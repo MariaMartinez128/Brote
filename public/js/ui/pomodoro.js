@@ -3,6 +3,7 @@ import { api } from '../api/index.js';
 import { $, $$, esc } from './dom.js';
 import { S, hooks, store, today, fmt } from './state.js';
 import { toast, fail, busy, announceBonus } from './feedback.js';
+import { notify, askNotifyPermission } from './notify.js';
 
 const MODE_NAMES = { work: 'Concentración', short: 'Descanso corto', long: 'Descanso largo' };
 let P = { mode: 'work', endAt: null, left: 0, timer: null };
@@ -50,7 +51,7 @@ async function pomoFinished(mode, taskId) {
   beep();
   const msg = mode === 'work' ? '¡Sesión completada! Toca descansar 🎉' : 'Descanso terminado. ¡A por otra sesión!';
   toast(msg, true);
-  if ('Notification' in window && Notification.permission === 'granted') { try { new Notification('Brote', { body: msg, icon: '/img/icon.svg' }); } catch { /* */ } }
+  notify(msg);
   if (mode === 'work') {
     try {
       const r = await api.user.registerSession({ minutes: S.me.pomodoro.work, taskId: taskId || undefined });
@@ -66,10 +67,7 @@ $('#pPause').onclick = () => { if (!P.endAt) return; P.left = Math.max(1, Math.c
 $('#pReset').onclick = () => pomoStop();
 $('#pTask').onchange = savePomo;
 $('#modes').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; clearInterval(P.timer); P.mode = b.dataset.m; P.endAt = null; P.left = dur(P.mode); store.del('brote_pomo'); paintPomo(); };
-$('#pNotif').onclick = async () => {
-  if (!('Notification' in window)) return toast('Tu navegador no admite avisos');
-  const r = await Notification.requestPermission(); toast(r === 'granted' ? 'Avisos activados' : 'Avisos no permitidos', r === 'granted');
-};
+$('#pNotif').onclick = () => askNotifyPermission();
 $('#cSave').onclick = e => busy(e.currentTarget, async () => {
   const body = { pomodoro: { work: +$('#cWork').value, short: +$('#cShort').value, long: +$('#cLong').value } };
   const u = await api.user.update(body); S.me = { ...S.me, ...u };
