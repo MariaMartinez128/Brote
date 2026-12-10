@@ -29,6 +29,10 @@ module.exports = {
       { $set: { 'lostFx.emoji': '' } });
     return r.modifiedCount > 0;
   },
+  // Limpieza en bloque de terminadas: los hábitos diarios se conservan (vuelven a pendiente cada día)
+  async deleteFinished(userId, statuses) {
+    return (await Task.deleteMany({ user: userId, status: { $in: statuses }, repeat: { $ne: 'daily' } })).deletedCount;
+  },
   deleteByUser: userId => Task.deleteMany({ user: userId }),
   countPending: userId => Task.countDocuments({ user: userId, status: 'pending' }),
   countOverdue: (userId, today) => Task.countDocuments({ user: userId, status: 'pending', dueDate: { $ne: '', $lt: today } }),
