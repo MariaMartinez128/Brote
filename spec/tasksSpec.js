@@ -3,7 +3,7 @@ const { conectar, cerrar, alta } = require('./support/testdb');
 
 describe('Tareas y mundo', () => {
   let app, ag, models;
-  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../models'); ag = await alta(app, 'juego@test.es', 'Juego'); }, 120000);
+  beforeAll(async () => { await conectar(); app = require('../server'); models = require('../src/data/mongo/schemas'); ag = await alta(app, 'juego@test.es', 'Juego'); }, 120000);
   afterAll(cerrar);
   const crear = async (title = 'T', extra = {}) => (await ag.post('/api/tasks').send({ title, ...extra })).body;
   const estado = (t, status) => ag.put('/api/tasks/' + t._id).send({ status });

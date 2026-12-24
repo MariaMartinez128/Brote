@@ -1,5 +1,5 @@
-const { User, Task, CityState, WorldState } = require('../models');
-const { SCENARIOS, SCENARIO_IDS } = require('../lib/scenarios');
+const { User, Task, CityState, WorldState } = require('../src/data/mongo/schemas');
+const { SCENARIOS, SCENARIO_IDS } = require('../src/domain/scenarios');
 
 describe('Modelos y escenarios', () => {
   it('los modelos están definidos y exportados', () => {

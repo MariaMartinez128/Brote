@@ -4,7 +4,7 @@ describe('Configuración de correo', () => {
   let guardado;
   beforeEach(() => { guardado = {}; CLAVES.forEach(k => { guardado[k] = process.env[k]; delete process.env[k]; }); });
   afterEach(() => CLAVES.forEach(k => { if (guardado[k] === undefined) delete process.env[k]; else process.env[k] = guardado[k]; }));
-  const { emailConfigurado } = require('../lib/email');
+  const { configurado: emailConfigurado } = require('../src/integrations/email');
 
   it('sin variables no hay correo (las cuentas se confirman solas)', () => expect(emailConfigurado()).toBeFalse());
 

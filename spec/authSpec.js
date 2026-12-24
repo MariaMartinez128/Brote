@@ -5,7 +5,7 @@ const { conectar, cerrar, alta } = require('./support/testdb');
 
 describe('Autenticación', () => {
   let app, User;
-  beforeAll(async () => { await conectar(); app = require('../server'); User = require('../models').User; await require('../seed')(); }, 120000);
+  beforeAll(async () => { await conectar(); app = require('../server'); User = require('../src/data/mongo/schemas').User; await require('../server').seed(); }, 120000);
   afterAll(cerrar);
   const login = (ag, email, password = 'password123') => ag.post('/api/auth/login').send({ email, password });
 
@@ -88,7 +88,7 @@ describe('Autenticación', () => {
     await ag.post('/api/tasks').send({ title: 'Tarea de Eva' });
     expect((await ag.delete('/api/user').send({ password: 'mala' })).status).toBe(400);
     expect((await ag.delete('/api/user').send({ password: 'password123' })).status).toBe(200);
-    const { Task } = require('../models');
+    const { Task } = require('../src/data/mongo/schemas');
     expect(await User.countDocuments({ email: 'eva@test.es' })).toBe(0);
     expect(await Task.countDocuments({ title: 'Tarea de Eva' })).toBe(0);
   });

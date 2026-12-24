@@ -10,4 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm }
       - run: npm ci
-      - run: npm test
+      - name: Lógica y arquitectura (sin base de datos)
+        run: npm run test:unit
+      - name: Suite completa (API + MongoDB en memoria)
+        run: npm test

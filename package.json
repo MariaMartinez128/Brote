@@ -1,12 +1,14 @@
 {
   "name": "Brote",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "Brote: productividad gamificada (tareas, Pomodoro, estado de ánimo, estadísticas y un mundo que crece o se destruye según cumplas)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "jasmine"
+    "test": "jasmine",
+    "test:unit": "jasmine \"spec/logic/*Spec.js\" \"spec/architecture/*Spec.js\" spec/appEnMemoriaSpec.js",
+    "test:coverage": "npx --yes c8 jasmine"
   },
   "engines": {
     "node": ">=18"

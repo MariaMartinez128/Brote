@@ -679,6 +679,47 @@
               ]
             }
           }
+        },
+        {
+          "name": "Elegir qué crece (paleta)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timezone",
+                "value": "Europe/Madrid"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"Estudio\",\n  \"emoji\": \"🌲\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/grow",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "grow"
+              ]
+            }
+          }
         }
       ]
     },
@@ -1605,6 +1646,46 @@
                 "usuarios",
                 "{{userId}}",
                 "rol"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Comprobar si un usuario está activo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Indica si está activo', () => pm.expect(pm.response.json().active).to.be.a('boolean'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Timezone",
+                "value": "Europe/Madrid"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/usuarios/{{userId}}/activo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "usuarios",
+                "{{userId}}",
+                "activo"
               ]
             }
           }
