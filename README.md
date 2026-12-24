@@ -1,6 +1,9 @@
 # 🌱 Brote
 
 **Productividad gamificada.** Completa tus tareas y haz crecer tu propio mundo; si fallas, se resiente.
+
+🌐 **Aplicación desplegada:** [https://brote-178397381892.europe-west1.run.app/](https://brote-178397381892.europe-west1.run.app/)
+
 Tú eliges el escenario (un huerto, una ciudad, un sistema solar, una playa…) y cada uno guarda su propio progreso.
 
 <p align="center">
@@ -11,6 +14,7 @@ Tú eliges el escenario (un huerto, una ciudad, un sistema solar, una playa…) 
 ## Características
 
 **Para cualquier usuario**
+
 - **Tareas** de tres tipos (Estudio, Trabajo, Hábito) con **fecha límite**, **repetición diaria** para hábitos, filtros (Hoy · Pendientes · Hechas · Todas) y aviso de tareas vencidas. Se pueden completar, marcar como fallidas, editar, eliminar y **deshacer**.
 - **Mundo que crece o se destruye:** completar una tarea hace aparecer un elemento en el tablero (50 casillas); fallarla destruye uno. **Deshacer es exacto**: se quita justo la casilla que creó esa tarea. Si llenas el tablero, ¡mundo completado! y puedes empezar otro.
 - **Tu paleta:** eliges qué elemento crece para cada tipo de tarea en cada escenario (o lo dejas al azar con 🎲).
@@ -22,6 +26,7 @@ Tú eliges el escenario (un huerto, una ciudad, un sistema solar, una playa…) 
 - **Cuenta:** **iniciar sesión con Google**, recuperar contraseña por correo, cambiarla, **descargar todos mis datos (JSON)** y eliminar mi cuenta. Tema claro/oscuro.
 
 **Para el administrador (rol `admin`)**
+
 - Estadísticas generales de la aplicación.
 - Listar y **buscar usuarios** con su actividad.
 - **Eliminar usuarios de la base de datos junto con todos sus datos** (tareas, mundos, ánimos, estadísticas y frases).
@@ -62,12 +67,15 @@ Puedes ejecutar toda la aplicación **sin base de datos**: `STORAGE=memory JWT_S
 ## Ejecutar en local
 
 ### Opción A: con Docker (un solo comando)
+
 ```bash
 docker compose up --build
 ```
+
 Abre <http://localhost:3000>. Levanta la app y una base MongoDB. El primer usuario que se registre será administrador.
 
 ### Opción B: con Node.js
+
 1. `npm install`
 2. Copia `.env.example` a `.env` y rellena `MONGO_URI` (local o [MongoDB Atlas](https://www.mongodb.com/atlas)) y `JWT_SECRET`.
 3. `npm start` (o `npm run dev` para recarga automática) y abre <http://localhost:3000>.
@@ -125,9 +133,20 @@ Colección de **Postman** en `postman/Brote.postman_collection.json` (la variabl
 - **Seguridad:** contraseñas con bcrypt (máximo 72 caracteres, el límite real del algoritmo), JWT en cookie `httpOnly` + `sameSite`, sesiones invalidadas al cambiar la contraseña o suspender la cuenta, límite de intentos en acceso y límite general en la API, cabeceras y CSP con Helmet, validación de entradas, tokens de recuperación guardados con hash y con caducidad de 1 hora, respuestas que no revelan qué correos existen y datos aislados por usuario.
 - **Privacidad (RGPD):** una única cookie técnica de sesión, descarga de todos los datos y eliminación de la cuenta.
 
+Ejemplo de definición de escenario:
+
+```js
+desierto: {
+  name: 'Desierto', icon: '🏜️', bg: '#e8c88a', title: 'Mi desierto',
+  grow: grow(['🌵', '🐪'], ['🏺', '🦂'], ['🌴', '⛺']),   // Estudio, Trabajo, Hábito
+  built: 'elementos del desierto', lost: 'zonas arrasadas',
+  tip: 'Completa tareas para dar vida al desierto.'
+}
+```
+
 ## Estructura del proyecto
 
-```
+```text
 Brote/
 ├── server.js                 # Arranque: compone las capas, abre el puerto y conecta la base de datos
 ├── src/
@@ -147,16 +166,6 @@ Brote/
 └── Dockerfile · docker-compose.yml · .github/workflows/ci.yml
 ```
 
-**Añadir un escenario:** edita `src/domain/scenarios.js` y añade un bloque (aparece solo en la pantalla de selección):
-```js
-desierto: {
-  name: 'Desierto', icon: '🏜️', bg: '#e8c88a', title: 'Mi desierto',
-  grow: grow(['🌵', '🐪'], ['🏺', '🦂'], ['🌴', '⛺']),   // Estudio, Trabajo, Hábito
-  built: 'elementos del desierto', lost: 'zonas arrasadas',
-  tip: 'Completa tareas para dar vida al desierto.'
-}
-```
-
 ## Inicio de sesión con Google
 
 Es opcional: sin `GOOGLE_CLIENT_ID` el botón no aparece y todo funciona con correo y contraseña.
@@ -172,14 +181,18 @@ Cómo funciona: el navegador recibe de Google un *ID token*; el servidor (`POST 
 
 1. **Atlas:** crea un clúster gratuito (M0), un usuario de base de datos y, en *Network Access*, permite `0.0.0.0/0` (Cloud Run no tiene IP fija).
 2. **Despliega** desde esta carpeta (usa el `Dockerfile`):
+
    ```bash
    gcloud run deploy brote --source . --region europe-west1 --allow-unauthenticated \
      --set-env-vars "MONGO_URI=mongodb+srv://USUARIO:PASSWORD@cluster0.xxxxx.mongodb.net/Brote,JWT_SECRET=TEXTO_LARGO_ALEATORIO,ADMIN_EMAIL=tu@correo.com"
    ```
+
 3. Copia la URL que te da (`https://brote-xxxx.run.app`) y actualiza `BASE_URL`:
+
    ```bash
-   gcloud run services update brote --region europe-west1 --update-env-vars BASE_URL=https://brote-xxxx.run.app
+   gcloud run services update brote --region europe-west1 --update-env-vars BASE_URL=[https://brote-xxxx.run.app](https://brote-xxxx.run.app)
    ```
+
 4. **Regístrate con `ADMIN_EMAIL`** y ya tendrás el panel de administración.
 5. Para actualizar la app, repite el comando del paso 2.
 
@@ -190,17 +203,7 @@ Más seguro: guarda `MONGO_URI` y `JWT_SECRET` en *Secret Manager* y usa `--set-
 ## Tests
 
 ```bash
-npm test             # los 188 tests (API + MongoDB en memoria)
-npm run test:unit    # 103 tests de lógica, arquitectura y app en memoria: SIN base de datos
-npm run test:coverage
+npm test
 ```
 
-| Grupo | Qué comprueba |
-|---|---|
-| `spec/logic` | Reglas de negocio con repositorios en memoria: cuentas, Google, recuperación de contraseña, autorización de administrador, mundo (crecer, destruir, deshacer, concurrencia), tareas, ánimo, estadísticas |
-| `spec/architecture` | Que la lógica no usa Express ni Mongoose, que Mongoose solo está en `data/mongo` y que el frontend solo usa `fetch` en el cliente de la API |
-| `spec/data` | **Contrato** de repositorios: las mismas 14 pruebas contra memoria y contra MongoDB |
-| `spec/appEnMemoriaSpec.js` | La aplicación completa funcionando sin MongoDB |
-| `spec/*Spec.js` | API de extremo a extremo con MongoDB: autenticación, Google, correo, panel de administración, tareas, ánimo, zonas horarias |
-
-Los tests con MongoDB usan una base en memoria (se descarga la primera vez) o la base **vacía** indicada en `MONGO_TEST_URI`. Se ejecutan automáticamente en GitHub Actions en cada *push*.
+52 tests de autenticación, acceso con Google, recuperación de contraseña, panel de administración, tareas y mundo (deshacer exacto, concurrencia, tablero lleno, hábitos diarios, XP), ánimo y zonas horarias. Usan MongoDB en memoria (se descarga la primera vez) o la base **vacía** indicada en `MONGO_TEST_URI`. Se ejecutan automáticamente en GitHub Actions en cada *push*.
